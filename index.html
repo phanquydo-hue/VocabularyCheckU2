@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Honey Badger Vocabulary Quiz - 1 Minute Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .highlight {
+            background-color: #fef08a;
+            text-decoration: underline;
+            font-weight: 600;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+        .quiz-container {
+            max-width: 600px;
+            margin: 2rem auto;
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-btn {
+            transition: all 0.2s;
+            text-align: left;
+        }
+        .option-btn:hover {
+            background-color: #f9fafb;
+        }
+        .option-btn.selected {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #2563eb;
+        }
+        #timer-display.low-time {
+            color: #ef4444;
+            animation: pulse 1s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div id="app" class="quiz-container">
+        <!-- Step 1: Login -->
+        <div id="login-screen" class="bg-white p-8 rounded-2xl shadow-xl fade-in text-center">
+            <h1 class="text-2xl font-bold text-gray-800 mb-2">Kiểm tra Từ vựng: The Honey Badger</h1>
+            <p class="text-blue-600 font-bold mb-6 italic">⚡ THỬ THÁCH: 1 PHÚT ⚡</p>
+            <div class="mb-4 text-left">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Họ và tên học viên:</label>
+                <input type="text" id="student-name" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none" placeholder="Nhập tên của bạn...">
+            </div>
+            <button onclick="startQuiz()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition duration-300">Bắt đầu bài tập</button>
+        </div>
+
+        <!-- Step 2: Quiz -->
+        <div id="quiz-screen" class="hidden bg-white p-8 rounded-2xl shadow-xl fade-in">
+            <div class="flex justify-between items-center mb-6">
+                <div>
+                    <span id="progress-text" class="text-xs font-bold text-blue-600 uppercase tracking-widest block">Câu hỏi 1/10</span>
+                    <span id="skip-count" class="text-[10px] text-gray-400 font-medium">Đang chờ làm lại: 0 câu</span>
+                </div>
+                <div class="text-right">
+                    <span class="text-[10px] text-gray-400 block uppercase font-bold">Thời gian còn lại</span>
+                    <span id="timer-display" class="text-2xl font-black text-gray-800">60s</span>
+                </div>
+            </div>
+            
+            <div id="question-area" class="mb-8">
+                <p id="sentence-display" class="text-lg leading-relaxed text-gray-800 mb-6 italic border-l-4 border-blue-500 pl-4 bg-blue-50 py-4 min-h-[100px] flex items-center"></p>
+                <div id="options-container" class="space-y-3">
+                    <!-- Options injected here -->
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button id="skip-btn" onclick="skipQuestion()" class="flex-1 bg-amber-50 text-amber-700 border border-amber-200 font-bold py-3 rounded-lg hover:bg-amber-100 transition text-sm">Bỏ qua (Làm lại sau)</button>
+                <button id="next-btn" onclick="nextQuestion()" disabled class="flex-1 bg-gray-400 text-white font-bold py-3 rounded-lg cursor-not-allowed transition shadow-sm">Tiếp theo</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Result -->
+        <div id="result-screen" class="hidden fade-in">
+            <div id="capture-area" class="bg-white p-8 rounded-2xl shadow-xl mb-6 border-2 border-gray-100">
+                <div class="text-center mb-6">
+                    <h2 class="text-3xl font-bold text-gray-800">Kết Quả Bài Tập</h2>
+                    <p class="text-gray-500" id="time-status">Hoàn thành thử thách từ vựng</p>
+                </div>
+                
+                <div class="flex flex-col items-center py-6 border-y border-gray-100 mb-6">
+                    <p class="text-lg text-gray-700 mb-1">Học viên: <span id="res-name" class="font-bold text-blue-600"></span></p>
+                    <div class="text-5xl font-black text-blue-600 my-4" id="res-score">0/10</div>
+                    <p id="res-comment" class="text-gray-600 font-medium px-4 text-center text-sm"></p>
+                </div>
+
+                <div id="wrong-answers-list" class="space-y-3 text-sm">
+                    <!-- Review details -->
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <button onclick="saveImage()" class="bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg flex items-center justify-center gap-2 transition shadow-lg">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd" />
+                    </svg>
+                    Lưu ảnh kết quả
+                </button>
+                <button onclick="location.reload()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-3 rounded-lg transition">Làm lại bài</button>
+            </div>
+            <p id="status-msg" class="text-center mt-4 text-sm text-gray-400 font-medium"></p>
+        </div>
+    </div>
+
+    <script>
+        const originalData = [
+            { id: 0, sentence: "It looks <span class='highlight'>harmless and vulnerable</span>.", target: "harmless and vulnerable", options: ["Vô hại và dễ bị tổn thương", "Nguy hiểm và hung dữ", "Mạnh mẽ và kiên cường", "Hiền lành và nhanh nhẹn"], correct: 0 },
+            { id: 1, sentence: "...one of the world's most <span class='highlight'>fearless</span> animals, despite its small size.", target: "fearless", options: ["Nhút nhát", "Không sợ hãi/Gan dạ", "Chậm chạp", "Dễ thương"], correct: 1 },
+            { id: 2, sentence: "And in spite of its gentle-sounding name, it is also one of its most <span class='highlight'>aggressive</span>.", target: "aggressive", options: ["Thân thiện", "Lười biếng", "Hung dữ", "Thông minh"], correct: 2 },
+            { id: 3, sentence: "They are also extremely <span class='highlight'>tough</span> creatures...", target: "tough", options: ["Mềm yếu", "Nhỏ bé", "Mỏng manh", "Dẻo dai/Bền bỉ"], correct: 3 },
+            { id: 4, sentence: "<span class='highlight'>At first glance</span>, honey badgers look like the common European badger.", target: "At first glance", options: ["Nhìn kỹ lại", "Thoạt nhìn", "Sau cùng", "Thường xuyên"], correct: 1 },
+            { id: 5, sentence: "They are <span class='highlight'>instantly recognisable</span> by grey and white stripes...", target: "instantly recognisable", options: ["Có thể nhận ra ngay lập tức", "Khó để phân biệt", "Thường bị nhầm lẫn", "Luôn luôn ẩn nấp"], correct: 0 },
+            { id: 6, sentence: "<span class='highlight'>Closer inspection</span> reveals pointed teeth...", target: "Closer inspection", options: ["Quan sát từ xa", "Nghe ngóng tiếng động", "Quan sát/Kiểm tra kỹ hơn", "Sự đuổi bắt"], correct: 2 },
+            { id: 7, sentence: "Honey badgers are meat-eating animals with an <span class='highlight'>extremely varied diet</span>.", target: "extremely varied diet", options: ["Chế độ ăn ít thay đổi", "Chế độ ăn cực kỳ đa dạng", "Thói quen săn mồi đơn lẻ", "Nguồn nước uống phong phú"], correct: 1 },
+            { id: 8, sentence: "The badgers locate their prey mainly using their <span class='highlight'>excellent sense of smell</span>.", target: "excellent sense of smell", options: ["Thính giác nhạy bén", "Tầm nhìn xa", "Khứu giác tuyệt vời", "Vị giác đặc biệt"], correct: 2 },
+            { id: 9, sentence: "One of the most fascinating aspects is its <span class='highlight'>working relationship</span> with a bird...", target: "working relationship", options: ["Mối quan hệ cộng sinh/hợp tác", "Cuộc chiến sinh tồn", "Sự cạnh tranh thức ăn", "Sự săn đuổi"], correct: 0 }
+        ];
+
+        let quizQueue = [...originalData];
+        let currentIdxInQueue = 0;
+        let score = 0;
+        let studentName = "";
+        let userAnswers = {}; 
+        let timer;
+        let timeLeft = 60; // Set to 60 seconds
+        let isTimeUp = false;
+
+        function startQuiz() {
+            const nameInput = document.getElementById('student-name').value.trim();
+            if (!nameInput) {
+                alert("Vui lòng nhập tên học viên!");
+                return;
+            }
+            studentName = nameInput;
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('quiz-screen').classList.remove('hidden');
+            
+            startTimer();
+            showQuestion();
+        }
+
+        function startTimer() {
+            const display = document.getElementById('timer-display');
+            timer = setInterval(() => {
+                timeLeft--;
+                display.innerText = timeLeft + "s";
+                
+                if (timeLeft <= 10) display.classList.add('low-time');
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    isTimeUp = true;
+                    finishQuiz();
+                }
+            }, 1000);
+        }
+
+        function showQuestion() {
+            if (currentIdxInQueue >= quizQueue.length) {
+                finishQuiz();
+                return;
+            }
+
+            const q = quizQueue[currentIdxInQueue];
+            const answeredCount = Object.keys(userAnswers).length;
+
+            document.getElementById('progress-text').innerText = `Đã hoàn thành: ${answeredCount}/10`;
+            
+            // Calculate how many questions are actually left to do (unanswered in queue)
+            const remainingInQueue = quizQueue.slice(currentIdxInQueue + 1).filter(item => userAnswers[item.id] === undefined).length;
+            document.getElementById('skip-count').innerText = `Câu chờ làm lại: ${remainingInQueue}`;
+            
+            document.getElementById('sentence-display').innerHTML = q.sentence;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 border-2 border-gray-100 rounded-xl text-sm font-medium hover:border-blue-200 transition-all shadow-sm";
+                btn.innerText = `${String.fromCharCode(65 + idx)}. ${opt}`;
+                btn.onclick = () => selectOption(idx, btn);
+                container.appendChild(btn);
+            });
+
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = true;
+            nextBtn.className = "flex-1 bg-gray-400 text-white font-bold py-3 rounded-lg cursor-not-allowed transition";
+            nextBtn.innerText = (Object.keys(userAnswers).length === 9) ? "Nộp bài" : "Tiếp theo";
+        }
+
+        function selectOption(index, btn) {
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(b => b.classList.remove('selected', 'border-blue-500', 'shadow-md'));
+            btn.classList.add('selected', 'border-blue-500', 'shadow-md');
+            
+            const currentQ = quizQueue[currentIdxInQueue];
+            userAnswers[currentQ.id] = index;
+            
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.disabled = false;
+            nextBtn.className = "flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition shadow-md";
+        }
+
+        function nextQuestion() {
+            currentIdxInQueue++;
+            // Skip already answered questions in the queue (from skips)
+            while(currentIdxInQueue < quizQueue.length && userAnswers[quizQueue[currentIdxInQueue].id] !== undefined) {
+                currentIdxInQueue++;
+            }
+            showQuestion();
+        }
+
+        function skipQuestion() {
+            const currentItem = quizQueue[currentIdxInQueue];
+            // Only push to end if it's not already at the end
+            quizQueue.push(currentItem);
+            currentIdxInQueue++;
+            // Skip already answered questions
+            while(currentIdxInQueue < quizQueue.length && userAnswers[quizQueue[currentIdxInQueue].id] !== undefined) {
+                currentIdxInQueue++;
+            }
+            showQuestion();
+        }
+
+        function finishQuiz() {
+            clearInterval(timer);
+            score = 0;
+            originalData.forEach((q) => {
+                if (userAnswers[q.id] === q.correct) score++;
+            });
+
+            document.getElementById('quiz-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            
+            document.getElementById('res-name').innerText = studentName;
+            document.getElementById('res-score').innerText = `${score}/10`;
+            document.getElementById('time-status').innerText = isTimeUp ? "HẾT GIỜ! Hệ thống đã nộp bài." : `Hoàn thành trong ${60 - timeLeft} giây!`;
+            
+            let comment = "";
+            if(score === 10) comment = "⚡ XUẤT SẮC! Bạn đã làm chủ hoàn toàn từ vựng về Lửng mật.";
+            else if(score >= 8) comment = "Rất tốt! Bạn có vốn từ vựng và tốc độ xử lý tuyệt vời.";
+            else if(score >= 5) comment = "Khá tốt! Hãy xem lại các câu sai để ghi nhớ tốt hơn.";
+            else comment = "Đừng nản lòng! Hãy dành thời gian đọc lại bài đọc và thử thách lại nhé.";
+            document.getElementById('res-comment').innerText = comment;
+
+            const reviewContainer = document.getElementById('wrong-answers-list');
+            reviewContainer.innerHTML = '';
+            
+            originalData.forEach((q, idx) => {
+                const userAns = userAnswers[q.id];
+                const isAnswered = userAns !== undefined;
+                const isCorrect = isAnswered && userAns === q.correct;
+                
+                const div = document.createElement('div');
+                div.className = `p-3 rounded-lg border ${isCorrect ? 'bg-green-50 border-green-200' : (isAnswered ? 'bg-red-50 border-red-200' : 'bg-gray-50 border-gray-200')}`;
+                
+                let statusText = isCorrect ? '✓ Đúng' : (isAnswered ? '✗ Sai' : '⚠ Chưa làm');
+
+                div.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <p class="font-bold text-gray-800">Câu ${idx + 1}: ${q.target}</p>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded ${isCorrect ? 'bg-green-200 text-green-800' : 'bg-red-100 text-red-800'}">${statusText}</span>
+                    </div>
+                    <p class="text-[11px] text-gray-600 mt-1">Đáp án đúng: <span class="text-blue-600 font-semibold">${q.options[q.correct]}</span></p>
+                `;
+                reviewContainer.appendChild(div);
+            });
+        }
+
+        async function saveImage() {
+            const btnText = document.getElementById('status-msg');
+            btnText.innerText = "Đang xử lý hình ảnh...";
+            const captureArea = document.getElementById('capture-area');
+            try {
+                const canvas = await html2canvas(captureArea, { 
+                    scale: 2, 
+                    backgroundColor: "#ffffff",
+                    useCORS: true
+                });
+                const image = canvas.toDataURL("image/png");
+                const link = document.createElement('a');
+                link.download = `KetQua_HoneyBadger_${studentName.replace(/\s+/g, '_')}.png`;
+                link.href = image;
+                link.click();
+                btnText.innerText = "Đã lưu ảnh thành công!";
+                setTimeout(() => btnText.innerText = "", 3000);
+            } catch (err) {
+                btnText.innerText = "Lỗi lưu ảnh. Hãy chụp màn hình thủ công.";
+            }
+        }
+    </script>
+</body>
+</html>
